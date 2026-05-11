@@ -3,7 +3,8 @@ from dotenv import load_dotenv
 from google import genai
 import argparse
 from google.genai import types
-
+from prompt import system_prompt
+from functions.call_function import available_functions
 
 
 def main():
@@ -18,10 +19,25 @@ def main():
     client = genai.Client(api_key=api_key)
     model_name="gemini-2.5-flash"
     
+    config=types.GenerateContentConfig(
+        tools=[available_functions], system_instruction=system_prompt
+    )
+
+    
     response = client.models.generate_content(
         model = model_name,
-        contents =messages
+        contents =messages,
+        config=config
     )
+    
+    if response.function_calls:
+        for function_call in response.function_calls:
+            print(
+                f"Calling function: {function_call.name}({function_call.args})"
+            )
+    else:   
+        print(response.text)
+    
     if args.verbose:
         print(f"User prompt: {args.user_prompt}")
         if response.usage_metadata:
